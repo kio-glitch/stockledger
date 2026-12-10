@@ -1,0 +1,277 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "System user account with server-managed role and granular permissions.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "role": { "type": "string", "enum": ["Administrator", "Worker", "Supplier"] },
+        "permissions": { "type": "object" },
+        "supplierId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "role", "permissions", "status", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Authoritative administrator status marker used for RBAC checks in Firestore rules.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "status", "createdAt", "updatedAt"]
+    },
+    "UserInvite": {
+      "title": "UserInvite",
+      "description": "Pre-authorized user invitation created by an Administrator.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["Administrator", "Worker", "Supplier"] },
+        "permissions": { "type": "object" },
+        "supplierId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "claimed": { "type": "boolean" },
+        "claimedBy": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "fullName", "role", "permissions", "status", "claimed", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AdminStats": {
+      "title": "AdminStats",
+      "description": "Singleton counter tracking active administrator count and initial bootstrap state.",
+      "type": "object",
+      "properties": {
+        "activeAdminCount": { "type": "integer" },
+        "bootstrapCompleted": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["activeAdminCount", "bootstrapCompleted", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Inventory product catalog item with real-time stock tracking.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9\\-_]+$" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "costPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "stockQuantity": { "type": "integer" },
+        "lowStockThreshold": { "type": "integer" },
+        "totalSold": { "type": "integer" },
+        "supplierId": { "type": "string", "maxLength": 128 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "isArchived": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "sku", "category", "costPrice", "sellingPrice", "stockQuantity", "lowStockThreshold", "totalSold", "isArchived", "createdAt", "updatedAt"]
+    },
+    "ProductSkuLock": {
+      "title": "ProductSkuLock",
+      "description": "Unique SKU lock index preventing duplicate product SKUs.",
+      "type": "object",
+      "properties": {
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9\\-_]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sku", "productId", "createdAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Immutable Point of Sale transaction with price and cost snapshots.",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "items": { "type": "array" },
+        "totalAmount": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "estimatedProfit": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "GCash", "Card", "Bank Transfer"] },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "processedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "processedByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceNumber", "items", "totalAmount", "totalCost", "estimatedProfit", "paymentMethod", "processedBy", "createdAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Immutable inventory ledger record for every stock change.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "movementType": { "type": "string", "enum": ["Stock In", "Stock Out", "Sale", "Adjustment", "Return"] },
+        "quantity": { "type": "integer" },
+        "previousStock": { "type": "integer" },
+        "newStock": { "type": "integer" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "performedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "performedByName": { "type": "string", "maxLength": 120 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "productName", "movementType", "quantity", "previousStock", "newStock", "reason", "performedBy", "createdAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "External vendor/supplier profile.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "contactPerson": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyName", "contactPerson", "email", "status", "createdAt", "updatedAt"]
+    },
+    "SupplyRequest": {
+      "title": "SupplyRequest",
+      "description": "Restock purchase order sent to a supplier with controlled state transitions.",
+      "type": "object",
+      "properties": {
+        "supplierId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierName": { "type": "string", "maxLength": 150 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "requestedQuantity": { "type": "integer" },
+        "approvedQuantity": { "type": "integer" },
+        "receivedQuantity": { "type": "integer" },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Processing", "Completed", "Rejected"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "requestedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "receivedBy": { "type": "string", "maxLength": 128 },
+        "receivedAt": { "type": "string", "format": "date-time" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["supplierId", "productId", "productName", "requestedQuantity", "status", "requestedBy", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable audit trail entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "userRole": { "type": "string", "enum": ["Administrator", "Worker", "Supplier"] },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "userRole", "action", "description", "timestamp"]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Storewide preferences and receipt settings.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "contactEmail": { "type": "string", "maxLength": 254 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "storeAddress": { "type": "string", "maxLength": 300 },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 10 },
+        "currencySymbol": { "type": "string", "minLength": 1, "maxLength": 5 },
+        "defaultLowStockThreshold": { "type": "integer" },
+        "receiptHeader": { "type": "string", "maxLength": 300 },
+        "receiptFooter": { "type": "string", "maxLength": 300 },
+        "taxRate": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["storeName", "currency", "currencySymbol", "defaultLowStockThreshold", "updatedAt"]
+    },
+    "NotificationRead": {
+      "title": "NotificationRead",
+      "description": "Per-user low-stock alert read state.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastReadAt": { "type": "string", "format": "date-time" },
+        "dismissedProductIds": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile, role, and granular permissions."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Authoritative admin role markers for Firestore rules."
+    },
+    "/userInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/UserInvite" },
+      "description": "Admin-issued pre-authorized user accounts."
+    },
+    "/systemMeta/{docId}": {
+      "schema": { "$ref": "#/entities/AdminStats" },
+      "description": "Singleton admin counter and bootstrap gate."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Inventory catalog items."
+    },
+    "/productSkus/{skuKey}": {
+      "schema": { "$ref": "#/entities/ProductSkuLock" },
+      "description": "Unique SKU index."
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Immutable sales transactions."
+    },
+    "/stockMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Immutable stock movement audit ledger."
+    },
+    "/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Supplier organizations and contact details."
+    },
+    "/supplyRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/SupplyRequest" },
+      "description": "Supplier purchase/restock requests."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable activity logs."
+    },
+    "/systemSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SystemSettings" },
+      "description": "Storewide system settings."
+    },
+    "/notificationReads/{uid}": {
+      "schema": { "$ref": "#/entities/NotificationRead" },
+      "description": "Per-user alert read state."
+    }
+  }
+}

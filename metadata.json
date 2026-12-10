@@ -1,0 +1,6 @@
+{
+  "name": "StockLedger",
+  "description": "Inventory and Sales Management System with Point of Sale, supplier workflows, real-time stock tracking, and role-based access control.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
